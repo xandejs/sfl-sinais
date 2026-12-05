@@ -25,8 +25,6 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
       - name: Dependências
         working-directory: mobile
         run: npm ci
@@ -38,6 +36,9 @@ jobs:
       - name: Montar a interface web
         working-directory: mobile
         run: npm run sync
+
+      - name: Aceitar licenças do Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Compilar o APK
         working-directory: mobile/android
