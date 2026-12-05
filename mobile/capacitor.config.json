@@ -1,0 +1,15 @@
+{
+  "appId": "com.sflbot.sinais",
+  "appName": "SFL Sinais",
+  "webDir": "www",
+  "backgroundColor": "#14201A",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK"
+    }
+  }
+}

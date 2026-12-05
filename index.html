@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="color-scheme" content="dark" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self';" />
+  <title>SFL Sinais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header id="titlebar">
+    <div class="titlebar__marca">
+      <span class="titlebar__emoji" aria-hidden="true">🌻</span>
+      <span class="titlebar__titulo">SFL Sinais</span>
+      <span id="dot" class="dot" title="Aguardando primeira atualização..."></span>
+    </div>
+    <div class="titlebar__acoes">
+      <button id="btn-atualizar" class="botao-icone" title="Atualizar agora" aria-label="Atualizar agora">⟳</button>
+      <button id="btn-mosaico" class="botao-icone" title="Mosaico de widgets" aria-label="Alternar mosaico de widgets">▦</button>
+      <button id="btn-perfis" class="botao-icone" title="Perfis" aria-label="Gerenciar perfis">👤</button>
+      <button id="btn-config" class="botao-icone" title="Configurações" aria-label="Abrir configurações">⚙</button>
+      <button id="btn-minimizar" class="botao-icone" title="Minimizar" aria-label="Minimizar">–</button>
+      <button id="btn-fechar" class="botao-icone botao-icone--fechar" title="Fechar" aria-label="Fechar">×</button>
+    </div>
+  </header>
+
+  <div id="painel-config" class="painel-config" aria-hidden="true">
+    <div class="painel-config__campo campo-so-classico">
+      <label for="input-url">Link principal (CSV publicado)</label>
+      <input id="input-url" type="text" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" autocomplete="off" spellcheck="false" />
+      <p class="painel-config__ajuda">
+        No Google Sheets: <strong>Arquivo → Compartilhar → Publicar na Web</strong> → escolha a aba
+        → formato <strong>CSV</strong> → Publicar → cole o link gerado aqui.
+      </p>
+    </div>
+
+    <div class="painel-config__campo campo-so-classico">
+      <label for="input-url-2">Link secundário (opcional)</label>
+      <input id="input-url-2" type="text" placeholder="cole aqui uma segunda aba, pra mesclar com a principal" autocomplete="off" spellcheck="false" />
+      <p class="painel-config__ajuda">
+        Mescla com o principal, item por item. O <strong>principal manda</strong>: se os dois
+        tiverem o mesmo campo preenchido pra um item, vale o do principal — o secundário só
+        completa o que estiver faltando nele.
+      </p>
+    </div>
+
+    <div class="painel-config__campo campo-so-mosaico">
+      <label for="input-intervalo-sinais">Sinais — atualizar a cada (minutos)</label>
+      <input id="input-intervalo-sinais" type="number" min="0.5" max="1440" step="any" placeholder="vazio = igual aos demais" style="max-width: 190px;" />
+    </div>
+
+    <div class="painel-config__campo campo-so-mosaico">
+      <label for="input-intervalo-graficos">Gráficos dos sinais — atualizar a cada (minutos)</label>
+      <input id="input-intervalo-graficos" type="number" min="0.5" max="1440" step="any" placeholder="vazio = igual aos demais" style="max-width: 190px;" />
+      <p class="painel-config__ajuda">Os gráficos que abrem ao clicar num sinal. O histórico muda pouco, então costuma valer um tempo maior que o dos sinais.</p>
+    </div>
+
+    <div class="painel-config__campo">
+      <label for="input-intervalo"><span class="rotulo-so-mosaico">Demais widgets (tabela, valor, cartões, gráfico) — </span>atualizar a cada (minutos)</label>
+      <input id="input-intervalo" type="number" min="1" max="60" step="1" style="max-width: 120px;" />
+      <p class="painel-config__ajuda campo-so-classico">Também é o tempo da lista de sinais quando "Sinais" não tiver um próprio.</p>
+    </div>
+
+    <label class="painel-config__checkbox">
+      <input id="input-sempre-visivel" type="checkbox" />
+      <span>Manter sempre visível (por cima das outras janelas)</span>
+    </label>
+
+    <label class="painel-config__checkbox campo-so-classico">
+      <input id="input-mostrar-tudo" type="checkbox" />
+      <span>Mostrar todos os itens, não só COMPRAR/VENDER</span>
+    </label>
+
+    <label class="painel-config__checkbox">
+      <input id="input-notificar" type="checkbox" />
+      <span>Notificar quando um novo sinal aparecer</span>
+    </label>
+
+    <label class="painel-config__checkbox">
+      <input id="input-bandeja" type="checkbox" />
+      <span>Ao fechar, continuar na bandeja só com as notificações (fecha a janela e libera a memória)</span>
+    </label>
+
+    <label class="painel-config__checkbox">
+      <input id="input-iniciar-sistema" type="checkbox" />
+      <span>Iniciar com o sistema, já na bandeja (só no app instalado)</span>
+    </label>
+
+    <div class="painel-config__secao">
+      <div class="painel-config__secao-cabecalho">
+        <label>Colunas extras</label>
+        <button id="btn-add-coluna" class="botao-pequeno" type="button">+ adicionar</button>
+      </div>
+      <p class="painel-config__ajuda">
+        Pra planilhas com colunas próprias (estoque, alocação, meta, o que for).
+        Em <strong>Coluna no CSV</strong> use o nome exato do cabeçalho da planilha
+        (maiúscula/minúscula e acento não importam). O <strong>Rótulo</strong> é o texto
+        curto mostrado em cada item — deixe em branco pra usar o próprio nome da coluna.
+      </p>
+      <div id="lista-colunas-extras" class="lista-colunas-extras"></div>
+    </div>
+
+    <div class="painel-config__botoes">
+      <button id="btn-cancelar-config" class="botao botao--fantasma" type="button">Cancelar</button>
+      <button id="btn-salvar-config" class="botao botao--principal" type="button">Salvar e atualizar</button>
+    </div>
+  </div>
+
+  <div id="painel-perfis" class="painel-config" aria-hidden="true">
+    <div class="painel-config__secao-cabecalho"><label>Perfis</label></div>
+    <p class="painel-config__ajuda">
+      Cada perfil é uma janela com planilha(s), colunas extras e posição próprias. Perfis
+      diferentes podem ficar abertos ao mesmo tempo.
+    </p>
+    <div id="lista-perfis" class="lista-perfis"></div>
+
+    <div class="painel-config__campo">
+      <label for="input-novo-perfil">Novo perfil</label>
+      <div class="linha-novo-perfil">
+        <input id="input-novo-perfil" type="text" placeholder="ex.: planilha2" maxlength="30" autocomplete="off" spellcheck="false" />
+        <button id="btn-criar-perfil" class="botao botao--principal" type="button">Criar</button>
+      </div>
+    </div>
+    <p id="perfis-msg" class="painel-config__ajuda" role="status"></p>
+
+    <div class="painel-config__botoes">
+      <button id="btn-pasta-icones-geral" class="botao botao--fantasma" type="button" title="Ícones colocados aqui valem para todos os perfis">Pasta de ícones (todos)</button>
+      <button id="btn-fechar-perfis" class="botao botao--fantasma" type="button">Fechar</button>
+    </div>
+  </div>
+
+  <div id="banner-erro" class="banner-erro" hidden>
+    <span id="banner-erro-texto"></span>
+    <button id="btn-tentar-novamente" class="banner-erro__botao" type="button">Tentar novamente</button>
+  </div>
+
+  <div id="status-bar" class="status-bar" role="status">
+    <span id="status-contagem">—</span>
+    <span id="status-atualizado">—</span>
+  </div>
+
+  <div id="barra-mosaico" class="barra-mosaico" hidden></div>
+  <div id="mosaico-area" class="mosaico-area" hidden>
+    <div id="mosaico" class="mosaico"></div>
+  </div>
+
+  <main id="lista" class="lista" aria-live="polite"></main>
+
+  <div id="estado-vazio" class="estado-vazio" hidden>
+    <div class="estado-vazio__icone" aria-hidden="true">🧺</div>
+    <p class="estado-vazio__titulo">Nenhuma planilha conectada</p>
+    <p class="estado-vazio__texto">Cole o link de uma aba publicada como CSV para começar a ver os sinais aqui.</p>
+    <button id="btn-config-vazio" class="botao botao--principal" type="button">Configurar agora</button>
+  </div>
+
+  <div id="estado-sem-sinais" class="estado-vazio" hidden>
+    <div class="estado-vazio__icone" aria-hidden="true">🌾</div>
+    <p class="estado-vazio__titulo">Nenhum sinal de compra ou venda agora</p>
+    <p class="estado-vazio__texto" id="estado-sem-sinais-texto">O ciclo atual não tem itens acionáveis. A lista atualiza sozinha.</p>
+  </div>
+
+  <div id="estado-carregando" class="estado-vazio" hidden>
+    <div class="estado-vazio__icone estado-vazio__icone--girando" aria-hidden="true">⟳</div>
+    <p class="estado-vazio__titulo">Carregando sinais…</p>
+  </div>
+
+  <script src="lib/planilha.js"></script>
+  <script src="lib/dados.js"></script>
+  <script src="lib/grade.js"></script>
+  <script src="lib/graficos.js"></script>
+  <script src="renderer.js"></script>
+  <script src="mosaico.js"></script>
+</body>
+</html>

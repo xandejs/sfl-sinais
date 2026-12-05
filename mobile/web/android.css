@@ -1,0 +1,42 @@
+/* android.css — ajustes de toque e tela pequena; só vale dentro do app Android
+   (a classe .android é posta pelo android-shim.js). O style.css do desktop não muda. */
+html.android, html.android body { height: 100%; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+
+/* O Android desenha por baixo das barras do sistema: respeita as áreas seguras. */
+html.android body {
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+}
+
+/* Sem janela própria: nada de arrastar, minimizar, "sempre visível" e perfis. */
+html.android #btn-minimizar,
+html.android #btn-fechar,
+html.android #btn-perfis,
+html.android #painel-perfis,
+html.android #input-sempre-visivel,
+html.android label:has(> #input-sempre-visivel) { display: none !important; }
+html.android #titlebar { -webkit-app-region: no-drag; height: 48px; min-height: 48px; }
+
+/* Alvos de toque de pelo menos 44 px. */
+html.android .botao-icone { width: 44px; height: 44px; font-size: 18px; }
+html.android .botao, html.android .botao-pequeno { min-height: 40px; }
+html.android .painel-config__checkbox input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; }
+html.android input[type="text"], html.android input[type="number"], html.android select { min-height: 42px; font-size: 16px; }
+
+/* Texto da lista/tabela selecionável também no toque longo, mas sem o balão de zoom. */
+html.android .linha, html.android .widget { -webkit-touch-callout: none; }
+
+/* Menu do mosaico e modais cabem na tela. */
+html.android .modal__caixa, html.android .modal > div { max-width: 100%; max-height: 100%; }
+
+/* Mosaico: a grade tem colunas proporcionais à largura; em tela estreita a área
+   rola na horizontal em vez de espremer os widgets. */
+html.android .mosaico-area { overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+
+.android-bateria { margin: -4px 0 10px 32px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.android-bateria .painel-config__ajuda { margin: 0; }
+
+/* campos numéricos com largura fixa no desktop ficariam cortados (placeholder) */
+html.android .painel-config input[type="number"] { max-width: none !important; }

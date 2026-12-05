@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SFL Sinais</string>
+    <string name="title_activity_main">SFL Sinais</string>
+    <string name="package_name">com.sflbot.sinais</string>
+    <string name="custom_url_scheme">com.sflbot.sinais</string>
+</resources>
