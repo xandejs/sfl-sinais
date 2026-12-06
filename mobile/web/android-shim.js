@@ -6,7 +6,15 @@
 (function () {
   'use strict';
   const cap = window.Capacitor;
-  const nativo = cap && typeof cap.registerPlugin === 'function' ? cap.registerPlugin('SflNative') : null;
+  // O Capacitor injeta nativePromise(plugin, método, argumentos) no WebView; é a
+  // chamada mais direta para um plugin próprio (registerPlugin só existe no
+  // pacote JS do core, que esta página não carrega).
+  let nativo = null;
+  if (cap && typeof cap.nativePromise === 'function') {
+    nativo = new Proxy({}, { get: (_, metodo) => (args) => cap.nativePromise('SflNative', String(metodo), args || {}) });
+  } else if (cap && typeof cap.registerPlugin === 'function') {
+    nativo = cap.registerPlugin('SflNative');
+  }
   if (!nativo) return; // aberto num navegador comum: não faz nada
 
   document.documentElement.classList.add('android');
