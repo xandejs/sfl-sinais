@@ -16,6 +16,7 @@ window.Mosaico = (function () {
     valor:   { nome: 'Valor único (célula)', w: 3, h: 2 },
     grafico: { nome: 'Gráfico', w: 6, h: 5 },
     cartoes: { nome: 'Cartões (painel)', w: 12, h: 4 },
+    meta:    { nome: 'Meta (barra de progresso)', w: 6, h: 3 },
   };
 
   const M = {
@@ -271,7 +272,7 @@ window.Mosaico = (function () {
     cabeca.className = 'widget__cabeca';
     const titulo = document.createElement('span');
     titulo.className = 'widget__titulo';
-    titulo.textContent = w.titulo || (w.tipo === 'grafico' && w.fonte === 'item' && w.item ? w.item : (TIPOS[w.tipo] || {}).nome || w.tipo);
+    titulo.textContent = w.titulo || (w.tipo === 'grafico' && w.fonte === 'item' && w.item ? w.item : w.tipo === 'meta' ? 'Meta' : (TIPOS[w.tipo] || {}).nome || w.tipo);
     const resumo = document.createElement('span');
     resumo.className = 'widget__resumo';
     const acoes = document.createElement('span');
@@ -417,6 +418,7 @@ window.Mosaico = (function () {
     if (tipo === 'sinais' && !w.graf) w.graf = grafPadrao(w.planilha);
     if (tipo === 'tabela') Object.assign(p, { cabecalho: true, casas: 'auto' });
     if (tipo === 'cartoes') Object.assign(p, { estrutura: 'tvf', casas: 'auto', cor: 'neutro' });
+    if (tipo === 'meta') Object.assign(p, { metaModo: 'item', metaItem: '', colItem: 'A', colValor: '', cabecalho: true, metaManual: '', metaCelula: '', saldoModo: 'manual', saldoManual: '', saldoPlanilha: '', saldoAba: '', saldoCelula: '', unidade: 'FLOWER', casas: 'auto', cor: 'auto' });
     if (tipo === 'valor') Object.assign(p, { prefixo: '', sufixo: '', casas: 'auto', cor: 'auto' });
     if (tipo === 'grafico') Object.assign(p, { tipoGrafico: 'linha', cabecalho: true, rotulosNaPrimeiraColuna: true, suavizacao: 'leve', corSerie: 'dourado', iconeTitulo: true, corWidget: 'padrao', fonte: 'intervalo', item: '', colItem: 'A', colValores: '', colRotulo: '', ultimos: '', refMinModo: 'nenhum', refMinValor: '', refMaxModo: 'nenhum', refMaxValor: '', refCentro: 'nenhum' });
     Object.keys(p).forEach((k) => { if (w[k] === undefined) w[k] = p[k]; });
@@ -495,9 +497,19 @@ window.Mosaico = (function () {
 
   function fontesDe(w) {
     const lista = [{ planilha: w.planilha, aba: w.aba }];
+    if (w.tipo === 'meta') return fontesMeta(w);
     if (w.tipo === 'sinais' && w.planilha2) lista.push({ planilha: w.planilha2, aba: w.aba2 });
     if (w.tipo === 'sinais' && w.graf && w.graf.ativo && w.graf.planilha) lista.push({ planilha: w.graf.planilha, aba: w.graf.aba });
     return lista;
+  }
+
+  // Widget Meta: a planilha da meta só é lida se a meta vem do item da lista ou
+  // de uma célula; a do saldo só se o saldo vem de uma célula.
+  function fontesMeta(w) {
+    const l = [];
+    if (w.metaModo !== 'manual') l.push({ planilha: w.planilha, aba: w.aba });
+    if (w.saldoModo === 'celula') l.push({ planilha: w.saldoPlanilha || w.planilha, aba: w.saldoAba });
+    return l;
   }
 
   async function guardar(f) {
@@ -526,6 +538,7 @@ window.Mosaico = (function () {
   }
 
   function categoriasDe(w) {
+    if (w.tipo === 'meta') return fontesMeta(w).map((f) => ({ ...f, cat: 'demais' }));
     if (w.tipo !== 'sinais') return [{ planilha: w.planilha, aba: w.aba, cat: 'demais' }];
     const l = [{ planilha: w.planilha, aba: w.aba, cat: 'sinais' }];
     if (w.planilha2) l.push({ planilha: w.planilha2, aba: w.aba2, cat: 'sinais' });
@@ -631,7 +644,7 @@ window.Mosaico = (function () {
     const sec = corpo.parentElement;
     const resumo = sec && sec.querySelector('.widget__resumo');
     if (resumo) resumo.textContent = '';
-    const render = { sinais: corpoSinais, tabela: corpoTabela, valor: corpoValor, grafico: corpoGrafico, cartoes: corpoCartoes }[w.tipo];
+    const render = { sinais: corpoSinais, tabela: corpoTabela, valor: corpoValor, grafico: corpoGrafico, cartoes: corpoCartoes, meta: corpoMeta }[w.tipo];
     const topo = corpo.scrollTop, esq = corpo.scrollLeft;   // refazer o corpo zeraria a rolagem
     try {
       render(w, corpo, resumo);
@@ -932,6 +945,162 @@ window.Mosaico = (function () {
     if (cor === 'auto') cor = !numerico ? 'neutro' : numeroDe(bruto) > 0 ? 'verde' : numeroDe(bruto) < 0 ? 'vermelho' : 'neutro';
     num.classList.add('valor--' + cor);
     corpo.appendChild(num);
+  }
+
+  // ---- widget Meta (barra de progresso) -----------------------------------
+  // Devolve { n, casas, nome } (a meta) ou { erro } / { carregando }.
+  function metaDaMeta(w) {
+    if (w.metaModo === 'manual') {
+      const t = String(w.metaManual || '').trim();
+      if (!ehNumerico(t)) return { erro: 'Digite o valor da meta (ex.: 1500).' };
+      return { n: numeroDe(t), casas: casasDoBruto(t), nome: '' };
+    }
+    const entrada = dadosDe(w.planilha, w.aba);
+    if (w.metaModo === 'celula') {
+      const r = recorte(entrada, w.metaCelula || 'A1');
+      if (r.carregando || r.erro) return r;
+      const t = String(r.matriz[0][0]).trim();
+      if (!ehNumerico(t)) return { erro: 'A célula da meta não tem um número (veio "' + t + '").' };
+      return { n: numeroDe(t), casas: casasDoBruto(t), nome: '', velho: r.velho, aviso: r.aviso };
+    }
+    // modo "item da lista"
+    const r = recorte(entrada, w.intervalo);
+    if (r.carregando || r.erro) return r;
+    const m = r.matriz;
+    if (!normTxt(w.metaItem)) return { erro: 'Escolha o NFT/item da lista.' };
+    const comCab = w.cabecalho !== false && m.length > 1;
+    const cab = comCab ? m[0] : null;
+    const linhas = comCab ? m.slice(1) : m;
+    const intervalo = Planilha.parseIntervalo(w.intervalo);
+    const desloc = (intervalo.ok && intervalo.c1) || 0;
+    const iNome = resolverColuna(w.colItem || 'A', cab, desloc, m[0].length);
+    if (iNome < 0) return { erro: 'Não achei a coluna dos nomes ("' + (w.colItem || 'A') + '") dentro do intervalo.' };
+    const iVal = resolverColuna(w.colValor, cab, desloc, m[0].length);
+    if (iVal < 0) return { erro: 'Informe a coluna do preço/valor (letra ou nome do cabeçalho) dentro do intervalo.' };
+    const alvo = normTxt(w.metaItem);
+    const linha = linhas.find((l) => normTxt(l[iNome]) === alvo);
+    if (!linha) return { erro: 'Item "' + w.metaItem + '" não encontrado na coluna dos nomes.' };
+    const t = String(linha[iVal]).trim();
+    if (!ehNumerico(t)) return { erro: 'O valor de "' + w.metaItem + '" não é um número (veio "' + t + '").' };
+    return { n: numeroDe(t), casas: casasDoBruto(t), nome: String(linha[iNome]).trim(), velho: r.velho, aviso: r.aviso };
+  }
+
+  function metaDoSaldo(w) {
+    if (w.saldoModo !== 'celula') {
+      const t = String(w.saldoManual || '').trim();
+      if (t === '') return { n: 0, casas: 0 };   // ainda não informou: zero
+      if (!ehNumerico(t)) return { erro: 'O saldo digitado não é um número.' };
+      return { n: numeroDe(t), casas: casasDoBruto(t) };
+    }
+    const r = recorte(dadosDe(w.saldoPlanilha || w.planilha, w.saldoAba), w.saldoCelula || 'A1');
+    if (r.carregando || r.erro) return r;
+    const t = String(r.matriz[0][0]).trim();
+    if (!ehNumerico(t)) return { erro: 'A célula do saldo não tem um número (veio "' + t + '").' };
+    return { n: numeroDe(t), casas: casasDoBruto(t), velho: r.velho, aviso: r.aviso };
+  }
+
+  function corpoMeta(w, corpo, resumo) {
+    const meta = metaDaMeta(w);
+    if (meta.carregando) return mensagem(corpo, 'Carregando…');
+    if (meta.erro) return mensagem(corpo, meta.erro, 'widget__msg--erro');
+    const saldo = metaDoSaldo(w);
+    if (saldo.carregando) return mensagem(corpo, 'Carregando…');
+    if (saldo.erro) return mensagem(corpo, saldo.erro, 'widget__msg--erro');
+    const p = Meta.progresso(saldo.n, meta.n);
+    if (!p.ok) return mensagem(corpo, p.erro, 'widget__msg--erro');
+    avisoVelho(corpo, { velho: meta.velho || saldo.velho, aviso: meta.aviso || saldo.aviso });
+
+    const casas = Meta.casasParaMostrar(w.casas, saldo.casas, meta.casas);
+    const un = w.unidade ? ' ' + w.unidade : '';
+    let cor = w.cor || 'auto';
+    if (cor === 'auto') cor = p.alcancou ? 'verde' : 'ouro';
+
+    corpo.textContent = '';
+    const caixa = document.createElement('div');
+    caixa.className = 'meta meta--' + cor;
+    const topo = document.createElement('div');
+    topo.className = 'meta__topo';
+    const icone = w.metaModo === 'item' && typeof caminhoIconeItem === 'function' ? caminhoIconeItem(meta.nome || w.metaItem) : null;
+    if (icone) {
+      const img = document.createElement('img');
+      img.className = 'meta__icone';
+      img.src = icone;
+      img.alt = '';
+      topo.appendChild(img);
+    }
+    const nome = document.createElement('span');
+    nome.className = 'meta__nome';
+    nome.textContent = w.metaModo === 'item' ? (meta.nome || w.metaItem) : 'Meta';
+    const pct = document.createElement('span');
+    pct.className = 'meta__pct';
+    pct.textContent = fmtNumero(p.pct, p.pct >= 100 || p.pct === 0 ? 0 : 1) + '%';
+    topo.append(nome, pct);
+
+    const barra = document.createElement('div');
+    barra.className = 'meta__barra';
+    barra.setAttribute('role', 'progressbar');
+    barra.setAttribute('aria-valuemin', '0');
+    barra.setAttribute('aria-valuemax', '100');
+    barra.setAttribute('aria-valuenow', String(Math.round(p.barra)));
+    const cheio = document.createElement('div');
+    cheio.className = 'meta__preenchido';
+    cheio.style.width = p.barra + '%';
+    barra.appendChild(cheio);
+
+    const linhaValores = document.createElement('div');
+    linhaValores.className = 'meta__valores';
+    const vs = document.createElement('span');
+    vs.textContent = fmtNumero(p.saldo, casas) + ' / ' + fmtNumero(p.meta, casas) + un;
+    linhaValores.appendChild(vs);
+    if (w.saldoModo !== 'celula') {
+      const ed = document.createElement('button');
+      ed.type = 'button';
+      ed.className = 'meta__editar';
+      ed.textContent = '✎';
+      ed.title = 'Alterar quanto eu tenho';
+      ed.addEventListener('click', () => editarSaldoNoLugar(w, corpo));
+      linhaValores.appendChild(ed);
+    }
+    const falta = document.createElement('div');
+    falta.className = 'meta__falta';
+    falta.textContent = p.alcancou
+      ? '✔ Meta alcançada' + (p.sobra > 0 ? ' (+' + fmtNumero(p.sobra, casas) + un + ')' : '')
+      : 'Faltam ' + fmtNumero(p.faltam, casas) + un;
+    caixa.append(topo, barra, linhaValores, falta);
+    corpo.appendChild(caixa);
+  }
+
+  // ✎ no widget: troca o saldo digitado sem abrir a configuração.
+  function editarSaldoNoLugar(w, corpo) {
+    const vivo = M.widgets.find((x) => x.id === w.id);
+    if (!vivo) return;
+    const ent = document.createElement('input');
+    ent.type = 'text';
+    ent.className = 'meta__entrada';
+    ent.value = String(vivo.saldoManual || '');
+    ent.placeholder = 'quanto eu tenho';
+    ent.inputMode = 'decimal';
+    const area = corpo.querySelector('.meta__valores');
+    if (!area) return;
+    area.textContent = '';
+    area.appendChild(ent);
+    ent.focus();
+    ent.select();
+    let feito = false;
+    const fechar = async (grava) => {
+      if (feito) return;
+      feito = true;
+      if (grava) {
+        const t = ent.value.trim();
+        if (t === '' || ehNumerico(t)) { vivo.saldoManual = t; await salvar(); }
+      }
+      renderizarCorpo(vivo, corpo);
+    };
+    ent.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); fechar(true); }
+      else if (ev.key === 'Escape') { ev.stopPropagation(); fechar(false); }
+    });
+    ent.addEventListener('blur', () => fechar(true));
   }
 
   const normTxt = (t) => String(t === undefined || t === null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -1465,7 +1634,7 @@ window.Mosaico = (function () {
     const opPlanilhas = M.planilhas.map((p) => [p.id, p.nome || p.id]);
     if (!opPlanilhas.some(([id]) => id === w.planilha)) opPlanilhas.unshift([w.planilha || '', '(planilha removida)']);
     const ajudaAba = 'Número da aba (gid) — recomendado — ou o nome dela. Vazio = a primeira aba (ou a aba do link da planilha).';
-    const ajudaInt = { sinais: 'Vazio = aba inteira. Se usar, comece na linha do cabeçalho (ex.: A1:K80).', tabela: 'Ex.: B2:F20 · B:D (colunas inteiras) · 2:10 (linhas). Vazio = tudo.', valor: 'Uma célula (ex.: C5). Vazio = A1.', cartoes: 'Ex.: A1:D3 — cada coluna vira um cartão: linha 1 = título, linha 2 = valor grande, linha 3 = frase.', grafico: 'Ex.: A1:C13 — a primeira coluna vira o eixo X e as outras viram séries.' }[w.tipo];
+    const ajudaInt = { sinais: 'Vazio = aba inteira. Se usar, comece na linha do cabeçalho (ex.: A1:K80).', tabela: 'Ex.: B2:F20 · B:D (colunas inteiras) · 2:10 (linhas). Vazio = tudo.', valor: 'Uma célula (ex.: C5). Vazio = A1.', cartoes: 'Ex.: A1:D3 — cada coluna vira um cartão: linha 1 = título, linha 2 = valor grande, linha 3 = frase.', grafico: 'Ex.: A1:C13 — a primeira coluna vira o eixo X e as outras viram séries.', meta: 'Só no modo "NFT da lista": a região com os nomes e os preços (ex.: A1:F200). Vazio = aba inteira.' }[w.tipo];
 
     let campos;
     modal((nova ? 'Novo widget — ' : 'Configurar — ') + TIPOS[w.tipo].nome, (corpo) => {
@@ -1578,6 +1747,102 @@ window.Mosaico = (function () {
         campos.casas = seletor(OPCOES_CASAS, w.casas === undefined ? 'auto' : w.casas);
         campos.cor = seletor([['neutro', 'Neutra'], ['auto', 'Automática (verde se positivo, vermelho se negativo)'], ['ouro', 'Dourada'], ['verde', 'Verde'], ['vermelho', 'Vermelha']], w.cor || 'neutro');
         corpo.append(campo('Linhas do intervalo', campos.estrutura), campo('Casas decimais dos números', campos.casas), campo('Cor dos valores', campos.cor));
+      }
+      if (w.tipo === 'meta') {
+        const C = campos;
+        C.metaModo = seletor([['item', 'Preço de um NFT/item da lista'], ['manual', 'Valor digitado'], ['celula', 'Valor de uma célula']], w.metaModo || 'item');
+        C.metaItem = seletor(w.metaItem ? [[w.metaItem, w.metaItem]] : [['', '— carregue a lista —']], w.metaItem || '');
+        C.metaItem.size = 6;   // vira caixa de lista (mostra vários nomes de uma vez)
+        const busca = entradaTexto('', '🔍 Buscar NFT…');
+        let todos = w.metaItem ? [w.metaItem] : [];
+        const estadoLista = document.createElement('p');
+        estadoLista.className = 'painel-config__ajuda';
+        C.colItem = entradaTexto(w.colItem || 'A', 'A ou o nome do cabeçalho');
+        C.colValor = entradaTexto(w.colValor, 'ex.: F ou Preço');
+        C.cabecalho = caixaMarcar('A primeira linha do intervalo é o cabeçalho', w.cabecalho !== false);
+        C.metaManual = entradaTexto(w.metaManual, 'ex.: 1500');
+        C.metaCelula = entradaTexto(w.metaCelula, 'ex.: C5');
+        C.saldoModo = seletor([['manual', 'Digitar manualmente'], ['celula', 'Ler de uma célula']], w.saldoModo === 'celula' ? 'celula' : 'manual');
+        C.saldoManual = entradaTexto(w.saldoManual, 'ex.: 320,5');
+        C.saldoPlanilha = seletor(opPlanilhas, w.saldoPlanilha || w.planilha);
+        C.saldoAba = entradaTexto(w.saldoAba, 'vazio = primeira aba');
+        C.saldoCelula = entradaTexto(w.saldoCelula, 'ex.: B2');
+        C.unidade = entradaTexto(w.unidade, 'ex.: FLOWER');
+        C.casas = seletor(OPCOES_CASAS, w.casas === undefined ? 'auto' : w.casas);
+        C.cor = seletor([['auto', 'Automática (dourada, verde ao alcançar)'], ['ouro', 'Dourada'], ['verde', 'Verde'], ['neutro', 'Neutra']], w.cor || 'auto');
+
+        const gItem = document.createElement('div');
+        gItem.className = 'grafico-item-campos';
+        const botaoLista = botaoBarra('Carregar lista de NFTs', () => preencherNomes());
+        gItem.append(
+          campo('Coluna dos nomes', C.colItem, 'Letra da coluna (A) ou o nome do cabeçalho.'),
+          campo('Coluna do preço (a meta)', C.colValor, 'Letra da coluna (F) ou o nome do cabeçalho. Vale a letra da planilha, não a do intervalo.'),
+          C.cabecalho.raiz, botaoLista, estadoLista,
+          campo('NFT / item', (() => { const d = document.createElement('div'); d.append(busca, C.metaItem); return d; })(), 'Digite na busca para filtrar (Enter escolhe o primeiro). A lista vem da coluna dos nomes, dentro do intervalo acima.'));
+        const gManual = document.createElement('div');
+        gManual.className = 'grafico-item-campos';
+        gManual.append(campo('Valor da meta', C.metaManual, 'Quanto precisa juntar (na mesma unidade do saldo).'));
+        const gCel = document.createElement('div');
+        gCel.className = 'grafico-item-campos';
+        gCel.append(campo('Célula da meta', C.metaCelula, 'Na planilha e aba escolhidas acima. Ex.: C5.'));
+        const gSaldoMan = campo('Quanto eu tenho', C.saldoManual, 'Também dá para mudar direto no widget, clicando no ✎.');
+        const gSaldoCel = document.createElement('div');
+        gSaldoCel.className = 'grafico-item-campos';
+        gSaldoCel.append(campo('Planilha do saldo', C.saldoPlanilha), campo('Aba do saldo', C.saldoAba, ajudaAba), campo('Célula do saldo', C.saldoCelula, 'Onde está quanto você tem (ex.: B2).'));
+
+        const mostrarNomes = (escolhido) => {
+          const q = normTxt(busca.value);
+          const lista = todos.filter((n) => !q || normTxt(n).includes(q));
+          const manter = escolhido !== undefined ? escolhido : C.metaItem.value;
+          C.metaItem.textContent = '';
+          lista.forEach((n) => { const o = document.createElement('option'); o.value = n; o.textContent = n; C.metaItem.appendChild(o); });
+          if (lista.includes(manter)) C.metaItem.value = manter;
+          else if (q && lista.length) C.metaItem.value = lista[0];
+          else C.metaItem.selectedIndex = -1;
+          if (!lista.length) { const o = document.createElement('option'); o.disabled = true; o.textContent = todos.length ? 'Nenhum NFT com esse nome' : '— carregue a lista —'; C.metaItem.appendChild(o); }
+        };
+        busca.addEventListener('input', () => mostrarNomes(C.metaItem.value));
+        busca.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); } });
+        const preencherNomes = async () => {
+          if (C.metaModo.value !== 'item') return;
+          const atual = C.metaItem.value;
+          estadoLista.textContent = 'Carregando a lista…';
+          try {
+            const e = await guardar({ planilha: planilha.value, aba: aba.value.trim() });
+            const rr = recorte(e, intervalo.value.trim());
+            if (!rr.matriz) { estadoLista.textContent = 'Não consegui carregar: ' + (rr.erro || 'sem dados') ; return; }
+            const cab = C.cabecalho.entrada.checked && rr.matriz.length > 1 ? rr.matriz[0] : null;
+            const lin = cab ? rr.matriz.slice(1) : rr.matriz;
+            const iv = Planilha.parseIntervalo(intervalo.value.trim());
+            const i = resolverColuna(C.colItem.value.trim() || 'A', cab, (iv.ok && iv.c1) || 0, rr.matriz[0].length);
+            if (i < 0) { estadoLista.textContent = 'Não achei a coluna dos nomes dentro do intervalo.'; return; }
+            const nomes = Meta.nomesDistintos(lin.map((l) => l[i])).slice(0, 3000);
+            todos = nomes.slice();
+            if (atual && !nomes.some((n) => normTxt(n) === normTxt(atual))) todos.unshift(atual);
+            mostrarNomes(nomes.find((n) => normTxt(n) === normTxt(atual)) || atual);
+            estadoLista.textContent = nomes.length + ' itens carregados.';
+          } catch (err) { estadoLista.textContent = 'Não consegui carregar a lista: ' + err.message; }
+        };
+        const alternar = () => {
+          gItem.hidden = C.metaModo.value !== 'item';
+          gManual.hidden = C.metaModo.value !== 'manual';
+          gCel.hidden = C.metaModo.value !== 'celula';
+          gSaldoMan.hidden = C.saldoModo.value === 'celula';
+          gSaldoCel.hidden = C.saldoModo.value !== 'celula';
+          intervalo.closest('.painel-config__campo').hidden = C.metaModo.value !== 'item';
+          planilha.closest('.painel-config__campo').hidden = C.metaModo.value === 'manual';
+          campoAba.hidden = C.metaModo.value === 'manual';
+        };
+        C.metaModo.addEventListener('change', () => { alternar(); preencherNomes(); });
+        C.saldoModo.addEventListener('change', alternar);
+        [planilha, aba, intervalo, C.colItem].forEach((x) => { x.addEventListener('change', preencherNomes); if (x.tagName === 'INPUT') x.addEventListener('input', () => { clearTimeout(x._t); x._t = setTimeout(preencherNomes, 700); }); });
+        C.cabecalho.entrada.addEventListener('change', preencherNomes);
+        alternar();
+        preencherNomes();
+        corpo.append(campo('De onde vem a meta', C.metaModo), gItem, gManual, gCel,
+          campo('De onde vem quanto eu tenho', C.saldoModo), gSaldoMan, gSaldoCel,
+          campo('Unidade', C.unidade, 'Aparece depois dos números (ex.: FLOWER). Vazio = sem unidade.'),
+          campo('Casas decimais', C.casas), campo('Cor da barra', C.cor));
       }
       if (w.tipo === 'valor') {
         campos.prefixo = entradaTexto(w.prefixo, 'ex.: R$ ');
@@ -1694,6 +1959,16 @@ window.Mosaico = (function () {
       }
       if (w.tipo === 'cartoes') {
         r.estrutura = campos.estrutura.value; r.casas = casasDe(campos.casas.value); r.cor = campos.cor.value;
+      }
+      if (w.tipo === 'meta') {
+        const C = campos;
+        r.metaModo = C.metaModo.value; r.metaItem = C.metaItem.value.trim();
+        r.colItem = C.colItem.value.trim(); r.colValor = C.colValor.value.trim();
+        r.cabecalho = C.cabecalho.entrada.checked;
+        r.metaManual = C.metaManual.value.trim(); r.metaCelula = C.metaCelula.value.trim();
+        r.saldoModo = C.saldoModo.value; r.saldoManual = C.saldoManual.value.trim();
+        r.saldoPlanilha = C.saldoPlanilha.value; r.saldoAba = C.saldoAba.value.trim(); r.saldoCelula = C.saldoCelula.value.trim();
+        r.unidade = C.unidade.value.trim(); r.casas = casasDe(C.casas.value); r.cor = C.cor.value;
       }
       if (w.tipo === 'valor') {
         r.prefixo = campos.prefixo.value; r.sufixo = campos.sufixo.value;

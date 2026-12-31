@@ -37,7 +37,7 @@ function caminhoIconeItem(nome) {
 const {
   parseCSV, csvParaObjetos, normalizarRegistro, mesclarFontes, valorPreenchido,
   ehNumerico, limparNumero, fmtNumero, fmtAuto, fmtPct, casasDaColuna, CASAS_PADRAO,
-  numeroDe, fmtCelula, classificarRegistros, filtrarEOrdenarSinais,
+  numeroDe, casasDoBruto, fmtCelula, classificarRegistros, filtrarEOrdenarSinais,
   novosSinais, estadoDosItens, descreverSinais,
 } = Dados;
 

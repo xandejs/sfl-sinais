@@ -1,6 +1,6 @@
 {
   "name": "sfl-sinais-mobile",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "SFL Sinais para Android (Capacitor + serviço de notificações em segundo plano)",
   "scripts": {
