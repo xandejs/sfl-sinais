@@ -1,6 +1,6 @@
 {
   "name": "sfl-sinais-widget",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Widget de desktop para acompanhar os sinais de COMPRA/VENDA da aba Sinais_Hoje/Sinais_IA do bot SFL",
   "main": "main.js",
   "author": "Sieg",

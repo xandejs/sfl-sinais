@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 — widget Meta (barra de progresso)
+
+- **Novo widget "Meta (barra de progresso)"** no mosaico: escolha um NFT/item da lista (a meta é o preço dele), digite o valor ou aponte uma célula; o saldo (FLOWER que você tem) é digitado — editável pelo ✎ no próprio widget — ou lido de uma célula. Barra dourada que fica verde ao alcançar, com porcentagem, "saldo / meta" e quanto falta.
+- Conta isolada em `lib/meta.js` (com testes em `test/meta.test.js`); o app Android recebe o widget automaticamente pelo `sync-web`.
+
 ## 1.3.0 — versão Android
 
 - **Novo: app Android** (pasta `mobile/`). A interface é a mesma do desktop (lista clássica e mosaico), embutida num app Capacitor; `mobile/scripts/sync-web.js` copia os arquivos do desktop, então não há uma segunda interface para manter.

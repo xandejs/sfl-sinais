@@ -155,6 +155,11 @@ Cada widget escolhe **planilha + aba + intervalo**:
   (automática: verde se positivo, vermelho se negativo).
 - **Cartões (painel)**: cada coluna do intervalo vira um cartão — linha 1 = título, linha 2 = valor
   grande, linha 3 = frase (ex.: `A1:D3`). Bom para planilhas-painel; ajusta ao tamanho do widget.
+- **Meta (barra de progresso)**: quanto falta para juntar um valor. A meta pode ser o **preço de um
+  NFT/item da lista** (escolha o nome numa lista sugerida a partir da planilha e informe a coluna do
+  preço), um **valor digitado** ou o **valor de uma célula**. O que você tem (ex.: FLOWER) pode ser
+  **digitado** — e alterado direto no widget, clicando no ✎ — ou **lido de uma célula**. Mostra a
+  porcentagem, a barra (dourada, verde ao alcançar), "saldo / meta" e quanto falta (ou quanto passou).
 - **Gráfico**: linha ou barras de um intervalo (1ª coluna = eixo X, demais = séries; 1ª linha =
   nome das séries).
 
