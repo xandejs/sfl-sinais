@@ -3,6 +3,16 @@
 App de desktop (Electron) compacto que mostra os itens com sinal de **COMPRAR** ou **VENDER**
 lidos de uma aba do Google Sheets publicada como CSV. É só leitura: não executa nada.
 
+## Planilha de exemplo
+
+O app só mostra a interface: os dados vêm de uma planilha do Google. Use esta como modelo —
+abra o link e faça **Arquivo → Fazer uma cópia** para a sua conta:
+
+https://docs.google.com/spreadsheets/d/1ypIJF9F_6amLCvr3SjBQ5A_SvwGIZFblr-CL_wHqTkQ/edit?usp=sharing
+
+Depois, na sua cópia, use **Compartilhar → Qualquer pessoa com o link → Leitor** e cole o link do
+widget em **Planilhas** (ou nas configurações). Para ler uma aba específica, informe o número dela (gid).
+
 ## 1. Rodar
 
 ```bash
